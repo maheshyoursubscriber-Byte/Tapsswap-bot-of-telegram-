@@ -1,0 +1,160 @@
+<?php
+// index.php
+session_start();
+require_once 'db_config.php';
+
+$is_logged_in = isset($_SESSION['user_id']);
+
+$app_config = null;
+if ($is_logged_in) {
+    $app_config = [
+        'isLoggedIn' => true,
+        'username' => $_SESSION['username'],
+        'constants' => [
+            'ENERGY_REGEN_RATE' => ENERGY_REGEN_RATE,
+            'POINTS_PER_TASK' => POINTS_PER_TASK,
+            'MIN_WITHDRAW_POINTS' => MIN_WITHDRAW_POINTS
+        ]
+    ];
+} else {
+    $app_config = ['isLoggedIn' => false];
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Tap Swap Clone</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-container">
+
+        <?php if (!$is_logged_in): ?>
+        <div class="auth-container" id="auth-container">
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form">
+                <h2>Welcome Back!</h2>
+                <p>Login to continue your journey.</p>
+                <div class="form-group">
+                    <input type="text" id="login-username" placeholder="Username" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="login-password" placeholder="Password" required>
+                </div>
+                <button type="submit">Login</button>
+                <p class="form-switch">Don't have an account? <a href="#" id="show-register">Register</a></p>
+                <p id="login-error" class="error-message"></p>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form" style="display: none;">
+                <h2>Create Account</h2>
+                <p>Join the community and start tapping!</p>
+                <div class="form-group">
+                    <input type="text" id="register-username" placeholder="Username" required>
+                </div>
+                <div class="form-group">
+                    <input type="password" id="register-password" placeholder="Password" required>
+                </div>
+                <button type="submit">Register</button>
+                <p class="form-switch">Already have an account? <a href="#" id="show-login">Login</a></p>
+                <p id="register-error" class="error-message"></p>
+            </form>
+        </div>
+
+        <?php else: ?>
+        <main class="main-content">
+            <!-- Points Display -->
+            <header class="app-header">
+                <div class="points-display">
+                    <i class="fas fa-coins"></i>
+                    <span id="points-counter">0</span>
+                </div>
+            </header>
+            
+            <!-- Sections -->
+            <section id="dashboard-section" class="app-section active">
+                <div class="energy-display">
+                     <i class="fas fa-bolt"></i>
+                    <span id="energy-counter">...</span>
+                </div>
+                <div id="cat-tapper-container">
+                    <!-- SVG Placeholder for Cat -->
+                    <svg id="cat-tapper" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                        <path fill="#FFD180" d="M49.8,-53.9C64.6,-46.5,76.9,-31.2,81.1,-13.7C85.2,3.8,81.2,23.5,70.9,38.2C60.6,52.9,44,62.6,27.2,69.5C10.4,76.4,-6.6,80.5,-23.1,76.8C-39.6,73.2,-55.5,61.7,-66.2,46.7C-76.9,31.7,-82.3,13.2,-79.8,-4.2C-77.3,-21.6,-66.9,-37.9,-53.4,-45.8C-39.9,-53.7,-23.4,-53.1,-8.5,-52.8C6.3,-52.5,21.2,-62.5,35.4,-65.4C49.6,-68.3,49.8,-53.9,49.8,-53.9Z" transform="translate(100 100)" />
+                        <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Poppins" font-size="40" fill="#444">Tap!</text>
+                    </svg>
+                </div>
+            </section>
+
+            <section id="profile-section" class="app-section">
+                <h2>Profile</h2>
+                <div class="profile-info">
+                    <p><strong>Username:</strong> <span id="profile-username">...</span></p>
+                    <p><strong>Total Points:</strong> <span id="profile-points">...</span></p>
+                </div>
+                <button id="logout-button" class="btn-danger">Logout</button>
+            </section>
+
+            <section id="tasks-section" class="app-section">
+                <h2>Tasks</h2>
+                <div id="task-list">
+                    <!-- Tasks will be dynamically inserted here -->
+                </div>
+                <p id="task-feedback" class="feedback-message"></p>
+            </section>
+
+            <section id="withdraw-section" class="app-section">
+                <h2>Withdraw</h2>
+                <div class="withdraw-info">
+                    <p>Your Points: <span id="withdraw-points">...</span></p>
+                    <p>Minimum for Withdrawal: <span id="min-withdraw-points">...</span></p>
+                </div>
+                <button id="withdraw-button" disabled>Withdraw</button>
+                <p id="withdraw-feedback" class="feedback-message"></p>
+                <div class="withdrawal-history">
+                    <h3>Withdrawal History</h3>
+                    <ul id="withdrawal-history-list">
+                        <!-- History items will be inserted here -->
+                    </ul>
+                </div>
+            </section>
+
+        </main>
+        
+        <nav class="bottom-nav">
+            <button class="nav-button" data-section="profile">
+                <i class="fas fa-user"></i>
+                <span>Profile</span>
+            </button>
+            <button class="nav-button active" data-section="dashboard">
+                <i class="fas fa-paw"></i>
+                <span>Tap</span>
+            </button>
+            <button class="nav-button" data-section="tasks">
+                <i class="fas fa-tasks"></i>
+                <span>Tasks</span>
+            </button>
+            <button class="nav-button" data-section="withdraw">
+                <i class="fas fa-wallet"></i>
+                <span>Withdraw</span>
+            </button>
+        </nav>
+        <?php endif; ?>
+    </div>
+
+    <script>
+        // Pass PHP config to JavaScript
+        window.appConfig = <?php echo json_encode($app_config); ?>;
+    </script>
+    <script src="script.js"></script>
+
+</body>
+</html>
